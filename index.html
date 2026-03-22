@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather App</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f5f7fa;
+      color: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 16px;
+      padding: clamp(1.5rem, 5vw, 2.5rem) clamp(1rem, 4vw, 2rem);
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e0e7ff;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 1.8rem;
+    }
+
+    input[type="text"] {
+      padding: 16px 18px;
+      font-size: clamp(1rem, 3.5vw, 1.15rem);
+      border: 2px solid #d1d9ff;
+      border-radius: 12px;
+      outline: none;
+      transition: all 0.2s;
+      width: 100%;
+    }
+
+    input[type="text"]:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+
+    input::placeholder {
+      color: #9ca3af;
+    }
+
+    button {
+      padding: 16px;
+      font-size: clamp(1rem, 3.5vw, 1.15rem);
+      font-weight: 600;
+      background: #6366f1;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-height: 54px; /* better touch target */
+    }
+
+    button:hover {
+      background: #4f46e5;
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    #infoDisplay {
+      text-align: center;
+      margin-top: 1.5rem;
+      opacity: 0;
+      transform: translateY(15px);
+      transition: all 0.4s ease;
+    }
+
+    #infoDisplay.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #infoHead {
+      font-size: clamp(1.8rem, 6vw, 2.6rem);
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 0.6rem;
+    }
+
+    #deg {
+      font-size: clamp(2.8rem, 10vw, 4.2rem);
+      font-weight: 700;
+      color: #334155;
+      margin: 0.4rem 0 1rem;
+    }
+
+    #deg::after {
+      content: "C";
+      font-size: clamp(1.4rem, 5vw, 2.2rem);
+      font-weight: 500;
+      vertical-align: super;
+      margin-left: 4px;
+      opacity: 0.8;
+    }
+
+    #loading,
+    .error-message {
+      text-align: center;
+      margin-top: 1.4rem;
+      font-size: clamp(1.1rem, 4vw, 1.25rem);
+      font-weight: 500;
+      min-height: 1.6em;
+    }
+
+    #loading {
+      color: #64748b;
+    }
+
+    .error-message {
+      color: #dc2626;
+    }
+
+
+    @media (min-width: 480px) {
+      form {
+        flex-direction: row;
+        gap: 12px;
+      }
+
+      input[type="text"] {
+        flex: 1;
+      }
+
+      button {
+        padding: 0 28px;
+        width: auto;
+      }
+    }
+
+    @media (min-width: 640px) {
+      .container {
+        padding: 2.5rem 2.5rem;
+      }
+
+      body {
+        padding: 20px;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        max-width: 520px;
+      }
+
+      #infoHead {
+        font-size: 2.8rem;
+      }
+
+      #deg {
+        font-size: 4.5rem;
+      }
+    }
+
+    @media (max-width: 360px) {
+      body {
+        padding: 12px;
+      }
+
+      .container {
+        padding: 1.5rem 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <form id="weatherForm">
+      <input type="text" placeholder="Enter a city" id="cityInput" autocomplete="off" />
+      <button type="submit">Search</button>
+    </form>
+
+    <h1 id="loading" style="display: none;"></h1>
+
+    <div id="infoDisplay">
+      <h1 id="infoHead"></h1>
+      <p id="deg"></p>
+    </div>
+  </div>
+
+  <script>
+    const apikey = "4d917ec2bacc47d2599debaca6b2087e";
+    const form = document.getElementById("weatherForm");
+    const cityInput = document.getElementById("cityInput");
+    const loading = document.getElementById("loading");
+    const infoDisplay = document.getElementById("infoDisplay");
+    const title = document.getElementById("infoHead");
+    const temp = document.getElementById("deg");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const cityInp = cityInput.value.trim();
+
+      // Reset previous state
+      title.textContent = "";
+      temp.textContent = "";
+      infoDisplay.classList.remove("visible");
+      loading.style.display = "block";
+
+      if (cityInp === "") {
+        loading.textContent = "Please enter a city";
+        loading.classList.add("error-message");
+        return;
+      }
+
+      loading.textContent = "Loading...";
+      loading.classList.remove("error-message");
+
+      try {
+        const response = await fetch(
+          `https://api.openweathermap.org/data/2.5/weather?q=${cityInp}&units=metric&appid=${apikey}`
+        );
+
+        if (!response.ok) {
+          loading.textContent =
+            response.status === 404
+              ? "City not found"
+              : "Error fetching weather";
+          loading.classList.add("error-message");
+          return;
+        }
+
+        const weatherInfo = await response.json();
+
+        title.textContent = weatherInfo.name;
+        temp.textContent = Math.round(weatherInfo.main.temp);
+
+        loading.style.display = "none";
+        infoDisplay.classList.add("visible");
+
+      } catch (error) {
+        console.error("Fetch error:", error);
+        loading.textContent = "Something went wrong — check your connection";
+        loading.classList.add("error-message");
+      }
+    });
+  </script>
+</body>
+</html>
